@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard — agro_project</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/">agro_project</a>
+    <div style="display:flex;gap:12px;align-items:center;">
+      <span>{{ user.name }}</span>
+      <button class="btn btn-ghost" onclick="logout()">Logout</button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="grid-2">
+      <section class="card">
+        <h2>Camera Scanner</h2>
+        <video id="cam" autoplay playsinline></video>
+        <canvas id="snap" style="display:none;"></canvas>
+        <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;">
+          <button class="btn" type="button" onclick="openCam()">Open Camera</button>
+          <button class="btn btn-ghost" type="button" onclick="snapScan()">Scan Frame</button>
+        </div>
+        <label>Upload photo</label>
+        <input id="fileInput" type="file" accept="image/jpeg,image/png,image/webp" />
+        <label>Crop hint (optional)</label>
+        <input id="hint" type="text" placeholder="e.g., Tomato, Paddy, Potato" />
+        <button class="btn" style="width:100%;" type="button" onclick="uploadScan()">Analyze Upload</button>
+        <p id="status" style="color:var(--muted);margin-top:8px;"></p>
+      </section>
+
+      <section class="card" id="report">
+        <h2>Diagnosis</h2>
+        <p style="color:var(--muted);">Capture or upload a crop photo to see results.</p>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:20px;">
+      <h2>Scan History</h2>
+      <div id="history"></div>
+    </section>
+  </main>
+  <script>
+    const token = localStorage.getItem("agro_token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    async function openCam() {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false,
+      });
+      cam.srcObject = stream;
+    }
+
+    function snapScan() {
+      if (!cam.srcObject) return alert("Open camera first");
+      snap.width = cam.videoWidth;
+      snap.height = cam.videoHeight;
+      snap.getContext("2d").drawImage(cam, 0, 0);
+      snap.toBlob((blob) => sendPhoto(blob, "frame.jpg"), "image/jpeg", 0.9);
+    }
+
+    function uploadScan() {
+      const f = fileInput.files[0];
+      if (!f) return alert("Select a file");
+      sendPhoto(f, f.name);
+    }
+
+    async function sendPhoto(blob, name) {
+      status.textContent = "Running AI diagnosis...";
+      const fd = new FormData();
+      fd.append("photo", blob, name);
+      fd.append("crop_hint", hint.value);
+      const res = await fetch("/api/scans", { method: "POST", headers, body: fd });
+      const data = await res.json();
+      if (!res.ok) return (status.textContent = data.detail || "Scan failed");
+      status.textContent = "Done.";
+      renderReport(data);
+      loadHistory();
+    }
+
+    function renderReport(d) {
+      report.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h2>${d.disease}</h2>
+          <span class="pill">${d.severity}</span>
+        </div>
+        <p><strong>Crop:</strong> ${d.crop} · <strong>Confidence:</strong> ${d.confidence}</p>
+        <img class="shot" src="${d.image_url}" alt="${d.crop}" />
+        <p style="margin-top:10px;"><strong>Symptoms:</strong> ${d.symptoms}</p>
+        <h3>Solution</h3>
+        <ul>${d.solutions.map(x => `<li>${x}</li>`).join("")}</ul>
+        <h3>Prevention</h3>
+        <ul>${d.preventions.map(x => `<li>${x}</li>`).join("")}</ul>
+      `;
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/scans", { headers });
+      if (!res.ok) return;
+      const rows = await res.json();
+      history.innerHTML = rows.length ? rows.map(r => `
+        <div class="row">
+          <img src="${r.image_url}" alt="${r.crop}" />
+          <div style="flex:1;">
+            <strong>${r.crop} — ${r.disease}</strong>
+            <div style="color:var(--muted);font-size:0.9rem;">${r.severity} · ${r.confidence}</div>
+          </div>
+          <button class="btn" onclick='renderReport(${JSON.stringify(r)})'>Open</button>
+          <button class="btn btn-ghost" onclick="removeScan(${r.id})">Delete</button>
+        </div>
+      `).join("") : "<p style='color:var(--muted);'>No scans yet.</p>";
+    }
+
+    async function removeScan(id) {
+      await fetch(`/api/scans/${id}`, { method: "DELETE", headers });
+      loadHistory();
+    }
+
+    async function logout() {
+      await fetch("/api/auth/logout", { method: "POST" });
+      localStorage.removeItem("agro_token");
+      location.href = "/auth";
+    }
+
+    loadHistory();
+  </script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Auth - agro_project</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    .pw-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .pw-row input {
+      flex: 1;
+    }
+    .pw-toggle {
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/">agro_project</a>
+    <a class="btn btn-ghost" href="/">Landing</a>
+  </header>
+
+  <main class="wrap">
+    <section class="card auth-card">
+      <div style="display:flex;gap:8px;margin-bottom:16px;">
+        <button class="btn" id="loginTab" type="button" onclick="switchTab('login')">Login</button>
+        <button class="btn btn-ghost" id="signupTab" type="button" onclick="switchTab('signup')">Sign Up</button>
+      </div>
+
+      <form id="authForm">
+        <div id="nameField" style="margin-bottom:12px;">
+          <label for="name">Name</label>
+          <input id="name" name="name" type="text" placeholder="Your name" />
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" required placeholder="you@example.com" />
+        </div>
+
+        <div id="signupExtraFields" style="display:none;">
+          <div style="margin-bottom:12px;">
+            <label for="phone">Phone (optional)</label>
+            <input id="phone" name="phone" type="tel" placeholder="+977 98XXXXXXXX" />
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label for="farmLocation">Farm / District (optional)</label>
+            <input id="farmLocation" name="farm_location" type="text" placeholder="e.g. Kathmandu, Chitwan" />
+          </div>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <label for="password">Password</label>
+          <div class="pw-row">
+            <input
+              id="password"
+              name="password"
+              type="password"
+              required
+              minlength="8"
+              autocomplete="current-password"
+              placeholder="Min 8 chars"
+            />
+            <button
+              class="btn btn-ghost pw-toggle"
+              id="togglePassword"
+              type="button"
+              aria-pressed="false"
+              onclick="toggleVisibility('password', 'togglePassword')"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <div id="confirmPasswordField" style="margin-bottom:14px;display:none;">
+          <label for="confirmPassword">Confirm Password</label>
+          <div class="pw-row">
+            <input
+              id="confirmPassword"
+              name="confirm_password"
+              type="password"
+              minlength="8"
+              autocomplete="new-password"
+              placeholder="Re-enter password"
+            />
+            <button
+              class="btn btn-ghost pw-toggle"
+              id="toggleConfirmPassword"
+              type="button"
+              aria-pressed="false"
+              onclick="toggleVisibility('confirmPassword', 'toggleConfirmPassword')"
+            >
+              Show
+            </button>
+          </div>
+        </div>
+
+        <button class="btn" id="submitBtn" type="submit" style="width:100%;">Login</button>
+        <p id="err" class="err" style="margin-top:10px;"></p>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    let tab = params.get("tab") === "signup" ? "signup" : "login";
+
+    const form = document.getElementById("authForm");
+    const nameField = document.getElementById("nameField");
+    const signupExtraFields = document.getElementById("signupExtraFields");
+    const confirmPasswordField = document.getElementById("confirmPasswordField");
+
+    const nameInput = document.getElementById("name");
+    const emailInput = document.getElementById("email");
+    const phoneInput = document.getElementById("phone");
+    const farmLocationInput = document.getElementById("farmLocation");
+    const passwordInput = document.getElementById("password");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+
+    const submitBtn = document.getElementById("submitBtn");
+    const loginTab = document.getElementById("loginTab");
+    const signupTab = document.getElementById("signupTab");
+    const err = document.getElementById("err");
+
+    function toggleVisibility(inputId, btnId) {
+      const input = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      const revealing = input.type === "password";
+      input.type = revealing ? "text" : "password";
+      btn.textContent = revealing ? "Hide" : "Show";
+      btn.setAttribute("aria-pressed", String(revealing));
+    }
+
+    function resetVisibility() {
+      for (const [inputId, btnId] of [
+        ["password", "togglePassword"],
+        ["confirmPassword", "toggleConfirmPassword"],
+      ]) {
+        const input = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        input.type = "password";
+        btn.textContent = "Show";
+        btn.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    function switchTab(next) {
+      tab = next === "signup" ? "signup" : "login";
+      err.textContent = "";
+      resetVisibility();
+
+      const isSignup = tab === "signup";
+      submitBtn.textContent = isSignup ? "Create Account" : "Login";
+      loginTab.className = isSignup ? "btn btn-ghost" : "btn";
+      signupTab.className = isSignup ? "btn" : "btn btn-ghost";
+
+      nameField.style.display = isSignup ? "block" : "none";
+      signupExtraFields.style.display = isSignup ? "block" : "none";
+      confirmPasswordField.style.display = isSignup ? "block" : "none";
+
+      nameInput.required = isSignup;
+      confirmPasswordInput.required = isSignup;
+      passwordInput.autocomplete = isSignup ? "new-password" : "current-password";
+
+      if (!isSignup) {
+        confirmPasswordInput.value = "";
+      }
+    }
+
+    switchTab(tab);
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      err.textContent = "";
+
+      const isSignup = tab === "signup";
+      const password = passwordInput.value;
+
+      if (isSignup && password !== confirmPasswordInput.value) {
+        err.textContent = "Passwords do not match.";
+        confirmPasswordInput.focus();
+        return;
+      }
+
+      const path = isSignup ? "/api/auth/signup" : "/api/auth/login";
+      const payload = isSignup
+        ? {
+            name: nameInput.value.trim(),
+            email: emailInput.value.trim(),
+            password,
+          }
+        : {
+            email: emailInput.value.trim(),
+            password,
+          };
+
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        let data = {};
+        try {
+          data = await res.json();
+        } catch (_) {
+          data = {};
+        }
+
+        if (!res.ok) {
+          const msg = Array.isArray(data.detail)
+            ? data.detail
+                .map((d) => `${(d.loc || []).slice(-1)[0] || "field"}: ${d.msg}`)
+                .join(" | ")
+            : (data.detail || `Request failed (${res.status})`);
+          err.textContent = msg;
+          return;
+        }
+
+        if (data.access_token) {
+          localStorage.setItem("agro_token", data.access_token);
+        }
+        window.location.href = "/dashboard";
+      } catch (networkErr) {
+        err.textContent = "Network error while reaching server.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

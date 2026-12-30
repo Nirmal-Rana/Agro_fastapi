@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>agro_project</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="/">agro_project</a>
+    <div style="display:flex;gap:10px;">
+      <a class="btn btn-ghost" href="/auth">Login</a>
+      <a class="btn" href="/dashboard">Dashboard</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="card hero">
+      <div>
+        <span class="pill">Camera AI Agent</span>
+        <h1>Crop disease detection, solutions & prevention.</h1>
+        <p style="color:var(--muted);line-height:1.6;">
+          Scan leaves using your camera or upload a photo to get disease identification,
+          step-by-step treatment actions, and prevention plans saved per account.
+        </p>
+        <div style="display:flex;gap:10px;margin-top:16px;">
+          <a class="btn" href="/auth?tab=signup">Create Account</a>
+          <a class="btn btn-ghost" href="/auth">Sign In</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Included in Every Scan</h3>
+        <ul>
+          <li>Detected crop, disease & confidence</li>
+          <li>Immediate treatment & recovery steps</li>
+          <li>Long-term preventive measures</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
